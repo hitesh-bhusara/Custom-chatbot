@@ -1,6 +1,29 @@
+/**
+ * Custome chatbot (AI Agent)
+ * Features:
+ * 1.A user can have chat with the Agent
+ * 2.Agent can browse the internet 
+ * 3.Agent can remember the full conversation 
+ */
+
+
 import { ChatGroq } from '@langchain/groq';
 import { MessagesAnnotation, StateGraph } from '@langchain/langgraph';
+import { ToolNode } from '@langchain/langgraph/prebuilt';
+import { TavilySearch } from '@langchain/tavily';
 import readline from 'node:readline/promises'
+
+
+const tool = new TavilySearch({
+    maxResults:3,
+    topic: 'general',
+
+});
+
+// Initialise the tool node 
+const tools = [tool];
+const toolnode  = new ToolNode(tools);
+
 
 /**
  * 1. define node function
@@ -15,7 +38,7 @@ const llm = new ChatGroq({
     // maxTokens: undefined,
     maxRetries: 2,
     // other params...
-})
+}).bindTools(tools);
 
 
 //node 
@@ -30,10 +53,25 @@ async function callModel(state){
     
 }
 
+function shouldContinue(state){
+    // put the condition 
+    // whether to call tool or end 
+
+    const lastMessage = state.messages[state.messages.length - 1];
+    // console.log('state',state);
+    if(lastMessage.tool_calls.length > 0){
+        return 'tools';
+    }
+    return '__end__';
+}
+
 // graph
-const workflow = new StateGraph(MessagesAnnotation).addNode('agent' ,callModel)
+const workflow = new StateGraph(MessagesAnnotation)
+.addNode('agent' ,callModel)
+.addNode('tools' , toolnode)
 .addEdge('__start__','agent')
-.addEdge('agent','__end__');
+.addEdge('tools','agent')
+.addConditionalEdges('agent', shouldContinue);
 
 // compile the graph
 
