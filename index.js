@@ -8,12 +8,15 @@
 
 
 import { ChatGroq } from '@langchain/groq';
-import { MessagesAnnotation, StateGraph } from '@langchain/langgraph';
+import { MemorySaver, MessagesAnnotation, StateGraph } from '@langchain/langgraph';
 import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { TavilySearch } from '@langchain/tavily';
 import readline from 'node:readline/promises'
 
+// for memory across multiple interactions in sigle thread
+const checkpointer =new MemorySaver()
 
+// tool for search
 const tool = new TavilySearch({
     maxResults:3,
     topic: 'general',
@@ -75,7 +78,7 @@ const workflow = new StateGraph(MessagesAnnotation)
 
 // compile the graph
 
-const app = workflow.compile();
+const app = workflow.compile({checkpointer});
 
 
 async function main(){
@@ -89,7 +92,7 @@ async function main(){
         // invoke
         const finalState = await app.invoke({
             messages: [{role: 'user' , content : userInput}],
-        });
+        },{configurable: {thread_id:'1'}});
 
         // to get last messege which we got from AI  in state 
 
