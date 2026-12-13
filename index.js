@@ -6,6 +6,12 @@
  * 3.Agent can remember the full conversation 
  */
 
+/**
+ * future features
+ * 1.Frontend integration
+ * 2.Add new conversation - Database 
+ */
+
 
 import { ChatGroq } from '@langchain/groq';
 import { MemorySaver, MessagesAnnotation, StateGraph } from '@langchain/langgraph';
